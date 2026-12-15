@@ -16,11 +16,34 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
+    }
+
+    // Release signing is opt-in via environment variables so no keystore or
+    // password ever lives in the repo. GitHub Actions (.github/workflows/
+    //android-release.yml) decodes the ANDROID_KEYSTORE_BASE64 secret to a
+    //file and exports KEYSTORE_FILE + the passwords below; a local release
+    //build without them simply produces app-release-unsigned.apk.
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            // Only attach the signing config when a keystore was provided;
+            // attaching an empty one makes AGP fail instead of producing
+            // an unsigned APK (app-release-unsigned.apk).
+            if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
