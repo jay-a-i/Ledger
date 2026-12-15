@@ -1,9 +1,14 @@
 .gradle/
+.kotlin/
 */build/
 build/
 local.properties
 *.apk
 *.aab
+# Release signing material must never be committed (see README: Release builds)
+*.keystore
+*.jks
+keystore.properties
 captures/
 .externalNativeBuild/
 .cxx/
