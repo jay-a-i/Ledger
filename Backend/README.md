@@ -1,13 +1,43 @@
-# Ledger API
+# Ledger API (Backend)
 
-FastAPI and PostgreSQL backend for a personal business ledger. Interactive API documentation is available at `/docs` while the server is running.
+FastAPI and PostgreSQL backend for a personal business ledger. Interactive
+API documentation is available at `/docs` while the server is running.
 
-## Run locally
+## What this repository is
 
-Requirements: Python 3.12+, PostgreSQL, and `uv`.
+Ledger is a small personal/business bookkeeping app: you create accounts
+(e.g. Cash, Shop, Savings), each with an opening balance, then record
+money-in (credit) and money-out (debit) entries with a date and a short
+description. Every entry shows the running balance right after it, and
+each account's current balance is its opening balance plus all credits
+minus all debits. The same ledger exists in three forms in this repo:
 
-1. Create a PostgreSQL database named `LedgerDataBase` (or choose another name and update `DATABASE_URL`).
-2. Copy `.env.example` to `.env` and set `DATABASE_URL` plus a private random `JWT_SECRET_KEY`.
+| Folder | What it is | Where data lives |
+| --- | --- | --- |
+| `Backend/` (this folder) | FastAPI + PostgreSQL API (`/api/v1/...`) | PostgreSQL on the machine running the server |
+| `Frontend/` | Dependency-free web UI that talks to this API | Server-side, via this API (browser keeps only the login token) |
+| `Android/` | Native Kotlin/Compose app for Android phones | On the phone only (SQLite/Room) — no server needed |
+
+So there are two ways to run Ledger:
+
+- **Web version** — this backend + the `Frontend/` UI, on a PC (below),
+  optionally opened from your Android phone's browser over your home Wi-Fi.
+- **Android app** — fully offline on the phone; see [`Android/README.md`](../Android/README.md).
+
+## Install & run the web version on your PC
+
+Requirements: Python 3.12+, PostgreSQL, and [`uv`](https://docs.astral.sh/uv/).
+(`Frontend/` needs no install — it is static HTML/CSS/JS.)
+
+1. Create a PostgreSQL database named `LedgerDataBase` (or choose another
+   name and update `DATABASE_URL` in step 2).
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` plus a private
+   random `JWT_SECRET_KEY`, e.g. generate one with:
+
+   ```powershell
+   uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+
 3. Install the project and development dependencies:
 
    ```powershell
@@ -21,9 +51,62 @@ Requirements: Python 3.12+, PostgreSQL, and `uv`.
    uv run uvicorn run_server:app --reload
    ```
 
-The API listens at `http://127.0.0.1:8000`; docs are at `http://127.0.0.1:8000/docs`. Configure `CORS_ORIGINS` as a comma-separated list of frontend origins. The defaults include the common Vite development origins.
+5. In a second terminal, serve the frontend (from the repository root)
+   and open it in your browser:
 
-For an existing database created with the earlier `storage.sql`, the first migration adds the account name column and records the migration version without dropping the existing tables or rows.
+   ```powershell
+   py -m http.server 5173 --directory Frontend
+   ```
+
+   Then visit <http://127.0.0.1:5173>, register an account, and you're in.
+   See [`Frontend/README.md`](../Frontend/README.md) for how the UI works.
+
+The API listens at `http://127.0.0.1:8000`; docs are at
+`http://127.0.0.1:8000/docs`. Configure `CORS_ORIGINS` in `.env` as a
+comma-separated list of frontend origins. The defaults include the common
+Vite development origins.
+
+For an existing database created with the earlier `storage.sql`, the first
+migration adds the account name column and records the migration version
+without dropping the existing tables or rows.
+
+## Use the web version from your Android phone's browser
+
+The web version can be opened on a phone — the phone browser is just
+another client of the PC-hosted backend (your entries live in the PC's
+PostgreSQL, and the PC must stay on).
+
+1. Connect the phone and the PC to the **same Wi-Fi network**.
+2. Find the PC's local IP address (Windows: `ipconfig`, look for the
+   Wi-Fi adapter's IPv4 address, e.g. `192.168.1.10`).
+3. In `Backend/.env`, allow the phone's origin and restart the backend:
+
+   ```dotenv
+   CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://192.168.1.10:5173
+   ```
+
+4. Start the backend bound to all interfaces (from the repository root):
+
+   ```powershell
+   uv --directory Backend run uvicorn run_server:app --host 0.0.0.0 --port 8000
+   ```
+
+5. Serve the frontend bound to all interfaces (repository root):
+
+   ```powershell
+   py -m http.server 5173 --bind 0.0.0.0 --directory Frontend
+   ```
+
+6. If Windows Firewall prompts, allow Python / ports 8000 and 5173 on
+   Private networks.
+7. On the phone, open `http://192.168.1.10:5173` in Chrome, expand
+   **Connection settings**, set **API address** to
+   `http://192.168.1.10:8000`, then register or sign in. (Using
+   `127.0.0.1` on the phone would point at the phone itself — it won't
+   reach the PC.)
+
+For data that lives on the phone itself, offline and without the PC,
+use the native app in [`Android/`](../Android/README.md) instead.
 
 ## Authentication flow
 
