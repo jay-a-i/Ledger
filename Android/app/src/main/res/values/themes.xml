@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws everything itself; this only needs to be a dark,
+         no-action-bar host theme so the first frame is not white. -->
+    <style name="Theme.Ledger" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#202020</item>
+        <item name="android:statusBarColor">#202020</item>
+        <item name="android:navigationBarColor">#202020</item>
+    </style>
+</resources>
